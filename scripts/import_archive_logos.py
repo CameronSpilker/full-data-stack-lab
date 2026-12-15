@@ -18,7 +18,7 @@ eye against a contact sheet. A team whose image is shared with another team
 is skipped rather than given it, because a shared image there is the source's
 placeholder, not a logo.
 
-Each image is drawn into a 256px transparent square, the same as the npm
+Each image is drawn into a 96px transparent square, the same as the npm
 logos, and saved with a 256-colour palette. Some sources are JPEG-like RGB on a white field; that field is made
 transparent from the corners inwards, so the logo sits on the page rather
 than in a white box.
@@ -53,7 +53,7 @@ DEFAULT_OUT = REPO_ROOT / "dashboard" / "static" / "logos"
 
 PACKAGE = "sports-assets-archive-polymarket-team-logos-2@0.1.0"
 LEAGUE = "cbb"
-SIZE = 256
+SIZE = 96
 PADDING = 12
 
 # Warehouse team id -> the archive's label, where the names do not agree.
