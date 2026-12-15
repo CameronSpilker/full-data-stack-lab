@@ -244,6 +244,11 @@ that would have been worse than the problem: the monthly refresh lives in the
 Dagster schedule, and Dagster is not what runs in production, so conference
 realignment would have landed in July and never arrived.
 
+The monthly run also looks back 35 days rather than 7, so a stretch of failed
+nights does not leave games unscored for good. Only that run goes back far
+enough to notice: from 13 to 24 November 2026 every nightly run failed, and 620
+games stayed unscored until a manual run asked for the last 35 days.
+
 This narrows the blast radius rather than removing it. `load.persist` runs
 once, after every extractor has finished, so a throttle on any one of the four
 still costs the whole run. Persisting each extract as it lands would fix that

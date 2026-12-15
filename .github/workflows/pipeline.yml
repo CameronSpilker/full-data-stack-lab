@@ -177,8 +177,14 @@ jobs:
             REQUEST_DELAY_SECONDS=1.5 ingest all
           elif [ "${{ github.event.schedule }}" = "17 8 1 * *" ] \
               || [ "${{ inputs.refresh_teams }}" = "true" ]; then
+            # The scheduled monthly run also looks back 35 days, not 7, so it
+            # fills in any game a failed night left without a score. From 13
+            # to 24 November 2026 the nightly run failed every night, and 620
+            # games stayed unscored until a manual run went back for them.
+            # Going back a month costs about four more requests. A manual run
+            # keeps the since_days it was given.
             echo "Monthly run: refreshing the team dimension too."
-            ingest all --current-only --since-days "${{ inputs.since_days || 7 }}"
+            ingest all --current-only --since-days "${{ inputs.since_days || 35 }}"
           elif [ "$(date -u +%u)" = "1" ]; then
             # Mondays read the schedule to the end of the season, so a game
             # added or moved weeks out still reaches the warehouse. About ten
