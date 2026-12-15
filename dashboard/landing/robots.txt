@@ -1,0 +1,8 @@
+# The scorecard and matchup boards are drawn on request by a function, once
+# per team or pair of teams, and the dashboard's data files are megabytes each.
+# Crawlers get the pages that are already built and nothing that costs a
+# render or a download per visit.
+User-agent: *
+Disallow: /charts/scorecard
+Disallow: /charts/matchup
+Disallow: /evidence/data/

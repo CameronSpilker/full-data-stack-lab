@@ -14,7 +14,7 @@
 // The package ships each logo as a React component wrapping plain SVG. This
 // renders each one to markup, drops the editor attributes some of them carry
 // (an `inkscape:` attribute with no namespace declared makes the file
-// unparseable on its own), and draws it into a 256px transparent square with
+// unparseable on its own), and draws it into a 96px transparent square with
 // a headless browser, because a PNG is what the pages probe for.
 //
 // The team ids below were matched by name against marts.mart_team_season and
@@ -37,7 +37,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 const PACKAGE = "ncaa-team-logos";
-const SIZE = 256;
+const SIZE = 96;
 const PADDING = 12;
 
 // Package component file -> warehouse team id.
