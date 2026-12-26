@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import threading
 import time
 import urllib.parse
@@ -30,6 +31,9 @@ from pathlib import Path
 from starlette.responses import PlainTextResponse
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
+import phone_boards
+
 WORK = Path(os.environ.get("LIVE_WORKDIR", "/tmp/live-charts"))
 WAREHOUSE_URL = os.environ.get(
     "WAREHOUSE_URL",
@@ -71,6 +75,7 @@ def _stage() -> None:
         target = WORK / name
         if not target.exists():
             shutil.copytree(REPO / name, target)
+    phone_boards.write(WORK / "charts")
     shutil.copyfile(REPO / "dbt_charts.yml", WORK / "dbt_charts.yml")
 
     partial = WORK / "data" / "warehouse.duckdb.part"
@@ -114,7 +119,13 @@ def _board_of(path: str) -> str | None:
     # directly on this project's own URL as /<board>/.
     if parts[:1] == ["charts"]:
         parts = parts[1:]
-    return parts[0] if len(parts) == 1 and parts[0] in BOARDS else None
+    # The phone copy of a board is /charts/m/<board>/.
+    phone = parts[:1] == [phone_boards.SUBFOLDER]
+    if phone:
+        parts = parts[1:]
+    if len(parts) != 1 or parts[0] not in BOARDS:
+        return None
+    return f"{phone_boards.SUBFOLDER}/{parts[0]}" if phone else parts[0]
 
 
 async def app(scope, receive, send):
@@ -146,8 +157,8 @@ async def app(scope, receive, send):
     server = await _board_server()
     inner = dict(
         scope,
-        path=f"/{board}/",
-        raw_path=f"/{board}/".encode(),
+        path=f"/charts/{board}/",
+        raw_path=f"/charts/{board}/".encode(),
         query_string=urllib.parse.urlencode(query).encode(),
     )
 
@@ -172,7 +183,12 @@ async def app(scope, receive, send):
     is_html = any(k.lower() == b"content-type" and b"text/html" in v for k, v in headers)
     if is_html and status == 200:
         content = (
-            content.decode("utf-8").replace("</head>", HEAD_EXTRA + "</head>", 1).encode("utf-8")
+            content.decode("utf-8")
+            .replace("</head>", HEAD_EXTRA + "</head>", 1)
+            # dbt Charts' server hands out its fonts at a path this function
+            # does not answer. The static boards ship the same files.
+            .replace("/static/fonts/", "/charts/_assets/")
+            .encode("utf-8")
         )
         headers.append((b"cache-control", CDN_CACHE.encode()))
     else:

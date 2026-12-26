@@ -1,4 +1,18 @@
 <!-- Added to every board's <head> by scripts/render-charts.sh. See that script. -->
+<script id="phone-boards">
+(function () {
+    // Each board is drawn twice, at 1200 wide and at 400 (scripts/phone_boards.py).
+    // Send a narrow screen to the narrow one, keeping the season and the team
+    // picks, and a wide screen that followed a phone's link back the other way.
+    var path = location.pathname;
+    if (!/^\/charts(\/|$)/.test(path)) return;
+    var phone = /^\/charts\/m(\/|$)/.test(path);
+    var narrow = window.matchMedia("(max-width: 640px)").matches;
+    if (phone === narrow) return;
+    location.replace((narrow ? path.replace(/^\/charts\/?/, "/charts/m/")
+        : path.replace(/^\/charts\/m\/?/, "/charts/")) + location.search + location.hash);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="display-face" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap">
@@ -60,8 +74,11 @@
     // Any other text on a board that is exactly a team's name (a table cell,
     // a bar's axis label, a KPI) gets the logo in front of it. Text the
     // templates draw beside their own crests is marked `named` and skipped.
-    function names(byName) {
-        document.querySelectorAll("svg text").forEach(function (text) {
+    // Each is marked once handled, because this runs again on every row a
+    // sort, a filter or the pager draws.
+    function names(byName, texts) {
+        texts.forEach(function (text) {
+            if (text.hasAttribute("data-logo") || !text.closest("svg")) return;
             // Legend entries are skipped too: they sit in a row sized to the
             // words, and the swatch beside each already says which is which.
             // The picker's option list and the hover cards' rows are hidden
@@ -71,8 +88,9 @@
             var id = byName[(text.textContent || "").trim()];
             if (!id) return;
             var url = BASE + encodeURIComponent(id) + ".png";
+            text.setAttribute("data-logo", id);
             probe(url, function (ok) {
-                if (ok) place(text, url);
+                if (ok && text.isConnected) place(text, url);
             });
         });
     }
@@ -81,7 +99,13 @@
         var box = text.getBBox();
         // Headline-sized text (a KPI value) is left alone: its card is sized
         // to the name, so a logo would push the end of it out of view.
-        if (!box.width || box.height > 26) return;
+        if (!box.width) {
+            // Not on screen yet: a row on another page of the table. Left
+            // unmarked, so it gets its logo when it is shown.
+            text.removeAttribute("data-logo");
+            return;
+        }
+        if (box.height > 26) return;
         var size = Math.round(box.height * 1.2);
         var gap = Math.max(4, Math.round(size / 4));
         var span = text.querySelector("tspan[text-anchor]") || text;
@@ -125,6 +149,29 @@
         text.parentNode.insertBefore(image, text);
     }
 
+    // Rows drawn or shown after the page loaded.
+    function watch(byName) {
+        var waiting = false;
+        new MutationObserver(function (changes) {
+            var drawn = changes.some(function (change) {
+                var svg = change.target.closest && change.target.closest("svg");
+                if (!svg) return false;
+                if (change.type === "attributes") return true;
+                return [].some.call(change.addedNodes, function (node) {
+                    return node.nodeType === 1 && node.localName !== "image";
+                });
+            });
+            if (!drawn || waiting) return;
+            waiting = true;
+            requestAnimationFrame(function () {
+                waiting = false;
+                names(byName, document.querySelectorAll("svg text:not([data-logo])"));
+            });
+        }).observe(document.body, {
+            childList: true, subtree: true, attributes: true, attributeFilter: ["display", "visibility"]
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         crests();
         fetch(BASE + "manifest.json")
@@ -134,7 +181,8 @@
                 Object.keys(manifest).forEach(function (id) {
                     if (manifest[id] && manifest[id].team_name) byName[manifest[id].team_name] = id;
                 });
-                names(byName);
+                names(byName, document.querySelectorAll("svg text"));
+                watch(byName);
             })
             .catch(function () {});
     });
@@ -208,7 +256,7 @@ g.crest { cursor: pointer; }
     function pageName(url) {
         var parts = url.pathname.split("/").filter(Boolean);
         var last = parts[parts.length - 1] || "";
-        if (parts[0] !== "charts" || !last || last === "charts" || /^\d{4}-\d{2}$/.test(last)) return "the home board";
+        if (parts[0] !== "charts" || !last || last === "charts" || last === "m" || /^\d{4}-\d{2}$/.test(last)) return "the home board";
         return "the " + last + " board";
     }
 
@@ -225,7 +273,7 @@ g.crest { cursor: pointer; }
             document.body.appendChild(bar);
             document.body.appendChild(wait);
         }
-        var live = /\/charts\/(scorecard|matchup)\/?$/.test(url.pathname);
+        var live = /\/charts\/(m\/)?(scorecard|matchup)\/?$/.test(url.pathname);
         document.querySelector(".fdsl-wait-card b").textContent = "Loading " + (label || pageName(url));
         document.querySelector(".fdsl-wait-card span").textContent = live
             ? "This board is drawn fresh for each pick, so it can take a few seconds."

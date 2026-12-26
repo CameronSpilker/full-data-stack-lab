@@ -190,7 +190,17 @@ def _still_worth_fetching(
     return live, settled
 
 
-def _games_landed_recently(seasons: list[Season], since: date | None) -> bool:
+def _completed_since(games: list, since: date) -> bool:
+    """Is there a finished game inside the window among rows just extracted?"""
+    return any(
+        game.get("is_completed") and (game.get("game_date") or "") >= since.isoformat()
+        for game in games
+    )
+
+
+def _games_landed_recently(
+    seasons: list[Season], since: date | None, extracted: list | None = None
+) -> bool:
     """Has any of these seasons had a game played inside the window?
 
     The box score endpoint takes no date filter, so it cannot be asked for
@@ -205,8 +215,16 @@ def _games_landed_recently(seasons: list[Season], since: date | None) -> bool:
     no. Those two look alike in the data and mean opposite things, so they are
     told apart by whether a fixture is on record at all, not by whether a
     completed one is.
+
+    `extracted` is the games this run has fetched and not yet loaded. The
+    warehouse alone is not enough: after a stretch of failed runs it is stale,
+    and on 2 December 2026 it said nothing had been played for two weeks while
+    the games proving otherwise sat in memory, so the monthly walk was skipped.
     """
     if since is None:
+        return True
+
+    if _completed_since(extracted or [], since):
         return True
 
     for season in seasons:
@@ -296,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         # to last night the way games and lines are. Not calling it is the only
         # narrowing available, and a window with no completed game in it has no
         # box score waiting at the other end.
-        if _games_landed_recently(seasons, since):
+        if _games_landed_recently(seasons, since, tables.get("ncaa_games")):
             # The walk needs a league list, which normally comes from /teams.
             # What the warehouse already holds is the standby for when that
             # endpoint will not answer.

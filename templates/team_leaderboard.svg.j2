@@ -77,6 +77,9 @@ options:
 {% set name_x = crest_x + r + 12 %}
 {% set bar_x = name_x + ns.name_w + 18 %}
 {% set value_w = 58 %}
+{#- On a phone the names need the width, so the bar goes under them. -#}
+{% set narrow = width < 480 %}
+{% if narrow %}{% set bar_x = name_x %}{% endif %}
 {% set bar_w = [width - bar_x - value_w, 40] | max %}
 
 {% for row in rows %}
@@ -113,16 +116,17 @@ options:
   </g>
 
   {% if options.detail %}
-    <text class="named" x="{{ name_x }}" y="{{ mid - 1 }}" font-size="{{ name_size }}" font-weight="600" fill="{{ ink }}">{{ row[channels.x] }}</text>
-    <text class="named" x="{{ name_x }}" y="{{ mid + detail_size + 1 }}" font-size="{{ detail_size }}" fill="{{ muted }}">{{ row[options.detail] }}</text>
+    <text class="named" x="{{ name_x }}" y="{{ mid - (7 if narrow else 1) }}" font-size="{{ name_size }}" font-weight="600" fill="{{ ink }}">{{ row[channels.x] }}</text>
+    <text class="named" x="{{ name_x }}" y="{{ mid + detail_size + (-5 if narrow else 1) }}" font-size="{{ detail_size }}" fill="{{ muted }}">{{ row[options.detail] }}</text>
   {% else %}
     <text class="named" x="{{ name_x }}" y="{{ mid }}" dy="0.36em" font-size="{{ name_size }}" font-weight="600" fill="{{ ink }}">{{ row[channels.x] }}</text>
   {% endif %}
 
   {% set v = row[channels.y] or 0 %}
   {% set w = (v / ns.top * bar_w) if ns.top > 0 else 0 %}
-  {% set bh = [row_h * 0.3, 12] | min %}
-  <rect x="{{ bar_x }}" y="{{ mid - bh / 2 }}" width="{{ bar_w }}" height="{{ bh }}" rx="{{ bh / 2 }}" fill="{{ ink }}" fill-opacity="0.06"/>
+  {% set bh = 5 if narrow else [row_h * 0.3, 12] | min %}
+  {% set bar_mid = mid + 15 if narrow else mid %}
+  <rect x="{{ bar_x }}" y="{{ bar_mid - bh / 2 }}" width="{{ bar_w }}" height="{{ bh }}" rx="{{ bh / 2 }}" fill="{{ ink }}" fill-opacity="0.06"/>
   {% if channels.color %}
     {% set paint = color_for(row[channels.color], channels.color) %}
   {% elif options.team_bars and c | length == 6 %}
@@ -139,7 +143,7 @@ options:
   {% else %}
     {% set paint = accent %}
   {% endif %}
-  <rect x="{{ bar_x }}" y="{{ mid - bh / 2 }}" width="{{ [w, bh] | max }}" height="{{ bh }}" rx="{{ bh / 2 }}" fill="{{ paint }}"/>
+  <rect x="{{ bar_x }}" y="{{ bar_mid - bh / 2 }}" width="{{ [w, bh] | max }}" height="{{ bh }}" rx="{{ bh / 2 }}" fill="{{ paint }}"/>
   <text class="named" x="{{ width - 4 }}" y="{{ mid }}" dy="0.36em" text-anchor="end" font-family="{{ display }}"
         font-size="{{ name_size + 2 }}" font-weight="600" fill="{{ ink }}">{{ v | format(options.value_format) }}</text>
 {% endfor %}

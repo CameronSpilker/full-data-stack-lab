@@ -28,7 +28,6 @@ variables:
     options:
       query: season_options
       column: season
-      label_column: season_label
 
 queries:
   # The latest two seasons: the one being played and the one before it. Older

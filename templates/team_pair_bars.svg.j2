@@ -43,6 +43,7 @@ options:
   {% set ns.label_w = [ns.label_w, text_width(row[channels.x], 12)] | max %}
 {% endfor %}
 
+{% set narrow = width < 480 %}
 {% set legend_h = 28 %}
 {% set axis_h = 36 %}
 {% set left = ns.label_w + 16 %}
@@ -56,7 +57,7 @@ options:
 {% set sx = d3.scale_linear([ns.lo, ns.hi if ns.hi > ns.lo else ns.lo + 1], [left, left + pw]).nice(count=6) %}
 
 {#- Legend: a swatch and the team's name, in its colour's order. -#}
-{% set lx = namespace(x=left) %}
+{% set lx = namespace(x=(0 if narrow else left)) %}
 {% for team in ns.teams %}
   <rect x="{{ lx.x }}" y="6" width="12" height="12" rx="3" fill="{{ ns.paints[loop.index0] }}"/>
   <text class="named" x="{{ lx.x + 18 }}" y="12" dy="0.35em" font-size="12" fill="{{ ink }}">{{ team }}</text>
@@ -64,12 +65,12 @@ options:
 {% endfor %}
 
 {#- Gridlines at the scale's own ticks, and the zero line heavier. -#}
-{% for v in sx.ticks(count=6) %}
+{% for v in sx.ticks(count=3 if narrow else 6) %}
   <line x1="{{ sx(v) }}" x2="{{ sx(v) }}" y1="{{ top }}" y2="{{ top + ph }}"
         stroke="{{ muted if v == 0 else grid }}" stroke-width="{{ 1.5 if v == 0 else 1 }}"/>
   <text x="{{ sx(v) }}" y="{{ top + ph + 16 }}" text-anchor="middle" font-size="11" fill="{{ muted }}">{{ v | format("+~g") if v != 0 else "0" }}</text>
 {% endfor %}
-<text x="{{ left + pw / 2 }}" y="{{ height - 4 }}" text-anchor="middle" font-size="11" fill="{{ muted }}">{{ options.axis_label }}</text>
+<text x="{{ width / 2 if narrow else left + pw / 2 }}" y="{{ height - 4 }}" text-anchor="middle" font-size="11" fill="{{ muted }}">{{ options.axis_label }}</text>
 
 {#- The bars. -#}
 {% set band = ph / (ns.measures | length if ns.measures else 1) %}

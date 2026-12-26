@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: Matchup
 notes: >
   One head-to-head priced by the model, with the two halves of its rating
@@ -406,7 +406,7 @@ charts:
     x: opponent
     y: win_probability
     y_label: Win probability
-    height: 460
+    height: 660
     sort:
       by: win_probability
       order: desc
@@ -417,14 +417,14 @@ charts:
     style:
       # Blue comes from meta.yml's single-series palette, the same as the
       # Model column in the table below.
-      legend:
-        visible: false
       axis_y:
         scale:
           continuous:
             domain: [0, 1]
         labels:
           format: "percent_whole"
+      key:
+        visible: false
 
   gauntlet_table:
     query: gauntlet
@@ -446,7 +446,6 @@ charts:
           scale:
             background:
               palette: ["#fbb2ab", "#f0efec", "#a2c3f0"]
-              domain: data
               hinge: 0
               arm_mode: symmetric
         win_probability:
@@ -456,7 +455,6 @@ charts:
           scale:
             background:
               palette: ["#dfebfb", "#a2c3f0", "#83afea"]
-              domain: data
         efficiency_probability:
           label: Efficiency only
           format: percent_whole

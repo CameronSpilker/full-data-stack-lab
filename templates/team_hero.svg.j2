@@ -61,17 +61,29 @@ options:
           letter-spacing="0.8" fill="{{ code_ink }}">{{ code }}</text>
   </g>
 
-  {% set tx = cx + r + 24 %}
-  <text class="named" x="{{ tx }}" y="{{ cy - 2 }}" font-family="{{ display }}" font-size="38" font-weight="600"
+  {#- A phone gets the same plate at a smaller size, with the long detail
+      line broken at its separators rather than running under the rank. -#}
+  {% set narrow = width < 480 %}
+  {% set tx = cx + r + (14 if narrow else 24) %}
+  {% set name_room = width - tx - 80 %}
+  {% set name_w = text_width(row[channels.x], 24, 600) * 0.82 %}
+  {% set name_size = ([24 * name_room / name_w, 24] | min) if narrow else 38 %}
+  <text class="named" x="{{ tx }}" y="{{ cy - (12 if narrow else 2) }}" font-family="{{ display }}" font-size="{{ name_size }}" font-weight="600"
         fill="{{ ink }}">{{ row[channels.x] }}</text>
   {% if options.detail %}
-    <text class="named" x="{{ tx }}" y="{{ cy + 26 }}" font-size="15" fill="{{ muted }}">{{ row[options.detail] }}</text>
+    {% if narrow %}
+      {% for part in row[options.detail] | split(" · ") %}
+        <text class="named" x="{{ tx }}" y="{{ cy + 5 + loop.index0 * 16 }}" font-size="12" fill="{{ muted }}">{{ part }}</text>
+      {% endfor %}
+    {% else %}
+      <text class="named" x="{{ tx }}" y="{{ cy + 26 }}" font-size="15" fill="{{ muted }}">{{ row[options.detail] }}</text>
+    {% endif %}
   {% endif %}
 
   {% if options.rank and row[options.rank] is not none %}
     <text class="named" x="{{ width - 8 }}" y="{{ cy + 8 }}" text-anchor="end" font-family="{{ display }}"
-          font-size="64" font-weight="700" fill="{{ orange }}">#{{ row[options.rank] }}</text>
-    <text class="named" x="{{ width - 8 }}" y="{{ cy + 32 }}" text-anchor="end" font-family="{{ display }}"
-          font-size="13" font-weight="500" letter-spacing="1.6" fill="{{ muted }}">{{ options.rank_label | upper }}</text>
+          font-size="{{ 38 if narrow else 64 }}" font-weight="700" fill="{{ orange }}">#{{ row[options.rank] }}</text>
+    <text class="named" x="{{ width - 8 }}" y="{{ cy + (26 if narrow else 32) }}" text-anchor="end" font-family="{{ display }}"
+          font-size="{{ 11 if narrow else 13 }}" font-weight="500" letter-spacing="{{ 0.8 if narrow else 1.6 }}" fill="{{ muted }}">{{ options.rank_label | upper }}</text>
   {% endif %}
 {% endif %}

@@ -18,9 +18,21 @@
     { "source": "/charts/scorecard", "destination": "https://lab-charts-live.vercel.app/charts/scorecard/" },
     { "source": "/charts/scorecard/", "destination": "https://lab-charts-live.vercel.app/charts/scorecard/" },
     { "source": "/charts/matchup", "destination": "https://lab-charts-live.vercel.app/charts/matchup/" },
-    { "source": "/charts/matchup/", "destination": "https://lab-charts-live.vercel.app/charts/matchup/" }
+    { "source": "/charts/matchup/", "destination": "https://lab-charts-live.vercel.app/charts/matchup/" },
+    { "source": "/charts/m/scorecard", "destination": "https://lab-charts-live.vercel.app/charts/m/scorecard/" },
+    { "source": "/charts/m/scorecard/", "destination": "https://lab-charts-live.vercel.app/charts/m/scorecard/" },
+    { "source": "/charts/m/matchup", "destination": "https://lab-charts-live.vercel.app/charts/m/matchup/" },
+    { "source": "/charts/m/matchup/", "destination": "https://lab-charts-live.vercel.app/charts/m/matchup/" }
   ],
   "headers": [
+    {
+      "source": "/charts/_assets/(.*).js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/charts/_assets/(.*).woff2",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }]
+    },
     {
       "source": "/evidence/_app/immutable/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]

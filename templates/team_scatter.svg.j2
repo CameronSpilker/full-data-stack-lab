@@ -73,8 +73,12 @@ options:
 {% set muted = style.fonts.secondary.color or "#5f6b7a" %}
 {% set grid = "#e7e2d8" %}
 {% set left = 44 %}
-{% set right = 150 if channels.color else 24 %}
-{% set top = 8 %}
+{#- On a phone the legend goes above the plot, not beside it, and the logos
+    draw smaller so the cloud stays a cloud. -#}
+{% set narrow = width < 480 %}
+{% set right = 150 if channels.color and not narrow else (12 if narrow else 24) %}
+{% set top = 50 if channels.color and narrow else 8 %}
+{% set shrink = 0.72 if narrow else 1 %}
 {% set bottom = 40 %}
 {% set pw = width - left - right %}
 {% set ph = height - top - bottom %}
@@ -136,7 +140,7 @@ options:
         {% endif %}
       {% endif %}
     {% endif %}
-    {% set pr = (row[options.radius_column] or r) if options.radius_column else r %}
+    {% set pr = ((row[options.radius_column] or r) if options.radius_column else r) * shrink %}
     {% set href = row[options.link] if options.link else none %}
     {% if href %}<a href="{{ href }}">{% endif %}
     <g id="{{ uid }}-crest-{{ row[options.team_id] }}" class="crest">
@@ -167,10 +171,11 @@ options:
 {% for row in rows | reverse %}
   {% if row[channels.color] not in ns.seen %}{% set ns.seen = ns.seen + [row[channels.color]] %}{% endif %}
 {% endfor %}
-<text x="{{ width - right + 22 }}" y="{{ top + 10 }}" font-size="11" font-weight="600" fill="{{ ink }}">{{ channels.color | replace("_", " ") | capitalize }}</text>
+{% if not narrow %}<text x="{{ width - right + 22 }}" y="{{ top + 10 }}" font-size="11" font-weight="600" fill="{{ ink }}">{{ channels.color | replace("_", " ") | capitalize }}</text>{% endif %}
 {% for group in ns.seen %}
-  {% set gy = top + 30 + loop.index0 * 20 %}
-  <circle cx="{{ width - right + 28 }}" cy="{{ gy }}" r="6" fill="{{ color_for(group, channels.color) }}"/>
-  <text x="{{ width - right + 40 }}" y="{{ gy }}" dy="0.35em" font-size="11" fill="{{ ink }}">{{ group }}</text>
+  {% set gx = (loop.index0 % 2) * 170 + 14 if narrow else width - right + 28 %}
+  {% set gy = 10 + (loop.index0 // 2) * 18 if narrow else top + 30 + loop.index0 * 20 %}
+  <circle cx="{{ gx }}" cy="{{ gy }}" r="6" fill="{{ color_for(group, channels.color) }}"/>
+  <text x="{{ gx + 12 }}" y="{{ gy }}" dy="0.35em" font-size="11" fill="{{ ink }}">{{ group }}</text>
 {% endfor %}
 {% endif %}

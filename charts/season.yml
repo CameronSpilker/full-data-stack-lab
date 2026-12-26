@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: The season
 notes: >
   Who was good, which conferences carried them, and how the two halves of a
@@ -230,7 +230,7 @@ charts:
     # Signed around zero, the average team, so the side of zero is the colour.
     color: band
     sort: { by: avg_efficiency_margin, order: desc }
-    height: 460
+    height: 660
     annotations:
       - type: rule
         y: 0
@@ -261,7 +261,6 @@ charts:
               palette: ["#fbb2ab", "#f0efec", "#a2c3f0"]
               hinge: 0
               arm_mode: symmetric
-              domain: data
         teams_in_top_50:
           label: Top 50
           align: right
@@ -296,7 +295,6 @@ charts:
           scale:
             background:
               palette: ["#dfebfb", "#a2c3f0", "#83afea"]
-              domain: data
         adjusted_offensive_efficiency:
           label: Offence
           format: ".1f"

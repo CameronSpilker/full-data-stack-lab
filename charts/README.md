@@ -33,9 +33,22 @@ on), because dbt Charts checks that a chart is complete before it merges in
 what a board extends. Under the banner is one line saying what the page gets
 you.
 
-On the published site the scorecard and matchup boards are fixed on one team
-and one game, because these pages render to static HTML and a picker does not
-survive the export. Under `dct serve` they have team pickers (see below).
+Tables sort and filter in the page: press a column heading. That works on the
+published static pages too, with no server behind it. The scorecard and matchup
+boards also have team pickers, which do need one (see "The live boards").
+
+## Phones
+
+A board is one drawing at one width, and at 1200 wide nothing on it can be read
+on a phone. So every board is drawn twice. `scripts/phone_boards.py` writes a
+second copy of each into `charts/m/` (generated, not committed): the same
+queries, charts and words at 400 wide, with the columns stacked and each table
+cut to the few columns that fit. The render puts them at `/charts/m/`, and a
+script in every page sends a narrow screen there and a wide one back.
+
+Edit the board in `charts/` and the phone copy follows. Two things may need a
+hand: a new wide table wants a line in `HIDDEN_COLUMNS`, and a template that
+does not fit wants a branch on `narrow` (`width < 480`), as the others have.
 
 `meta.yml` is not a board. dbt Charts applies it to every file in this folder,
 and it carries what must not be decided per board: the look (a pale maple
@@ -163,7 +176,8 @@ itself, not so two bars can be told apart.
 
 dbt Charts will not put an `<image>` in a custom chart, so logos are added in
 the browser, by a script `scripts/render-charts.sh` puts in each page (its
-source is `scripts/charts-head.html`). It reads the logos the Evidence
+source is `scripts/charts-head.html`). It runs again on any row a sort, a
+filter or the pager draws. It reads the logos the Evidence
 dashboard serves at `/evidence/logos/`, and a logo only appears once its file
 has loaded, so a team without one shows no broken image. It puts them in two
 kinds of place:
@@ -246,14 +260,18 @@ Two consequences worth knowing:
   `charts/**` is in its trigger paths. A Vercel rebuild on its own would only
   re-fetch the pages the last pipeline run drew.
 
+`scripts/render-charts.sh` draws one board per core at a time, then
+`scripts/finish_charts.py` moves the fonts and the board script, which dbt
+Charts repeats inside every page, into `/charts/_assets/`. The browser fetches
+those once, and each board after the first is only its own drawing.
+
 Static also means the variable widgets `dct serve` gives you do not survive the
 render. `scorecard.yml` has a `team` variable and `matchup.yml` has `team` and
 `opponent`: under `dct serve` they are dropdowns and URL parameters
 (`/scorecard/?team=Duke Blue Devils`), and the export draws their defaults.
 Each board's `focus` CTE takes the picked team first, then BYU, then the
 top-ranked team, which is also what makes them render against the synthetic
-demo seasons. On the published site, a page that needs the reader to choose
-belongs on the Evidence side, and both of those boards link to it.
+demo seasons. On the published site those two are served live instead.
 
 ## The live boards
 
@@ -263,7 +281,8 @@ Charts' own server as a Vercel Function in a second Vercel project,
 `lab-charts-live`, deployed from the repository root (`vercel.json`,
 `pyproject.toml` and `uv.lock` there belong to it and to nothing else).
 
-- It answers `/scorecard/` and `/matchup/` only. The inspector, live reload,
+- It answers `/scorecard/` and `/matchup/` only, and their phone copies under
+  `/m/`. The inspector, live reload,
   the other boards and the server's own top bar are local authoring tools
   and are not exposed.
 - It downloads the published warehouse on first use and again once that copy
@@ -271,7 +290,7 @@ Charts' own server as a Vercel Function in a second Vercel project,
   behind.
 - The CDN keeps each drawn page for an hour, keyed on its URL, so a team
   someone has already opened comes back at once and only a new pick waits
-  the two seconds a render takes. The first visit after a quiet spell also
+  the second or so a render takes. The first visit after a quiet spell also
   pays for the function starting and fetching the warehouse, about ten
   seconds.
 - Picks live in the URL (`/charts/scorecard/?team=Duke Blue Devils`), so a

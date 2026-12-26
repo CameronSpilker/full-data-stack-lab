@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: Team scorecard
 notes: >
   One team on one screen, at the altitude someone reads before a game rather
@@ -251,7 +251,7 @@ queries:
           CASE WHEN timeline.is_win THEN 'W' ELSE 'L' END AS result,
           timeline.margin,
           timeline.pregame_win_probability,
-          timeline.was_upset_win
+          CASE WHEN timeline.was_upset_win THEN 'Yes' ELSE 'No' END AS upset
       FROM marts.mart_elo_timeline AS timeline
       INNER JOIN focus ON timeline.team_id = focus.team_id
       WHERE timeline.season = (SELECT coalesce(try_cast({{ season }} AS INTEGER), max(season)) FROM marts.mart_elo_timeline)
@@ -401,8 +401,6 @@ charts:
         label: Elo change
         format: delta
     style:
-      legend:
-        visible: false
       # The two numbers a reader wants off this line without reading the
       # axis: where the team is now, and its high point.
       marks:
@@ -429,13 +427,20 @@ charts:
           label: Opponent
         result:
           align: center
+          conditional:
+            - eq: W
+              font:
+                color: positive.text
+                weight: "600"
+            - eq: L
+              font:
+                color: negative.text
         margin:
           format: "+.0f"
           align: right
           scale:
             background:
               palette: ["#fbb2ab", "#f0efec", "#a2c3f0"]
-              domain: data
               hinge: 0
               arm_mode: symmetric
         pregame_win_probability:
@@ -445,19 +450,8 @@ charts:
           scale:
             background:
               palette: ["#dfebfb", "#a2c3f0", "#83afea"]
-              domain: data
-        was_upset_win:
-          label: Upset
-    conditional_formatting:
-      result:
-        when:
-          - eq: W
-            font:
-              color: positive.text
-              weight: "600"
-          - eq: L
-            font:
-              color: negative.text
+        upset:
+          align: center
 
 rows:
   # The header: the court banner from _header.yml, with the bar of buttons

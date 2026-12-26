@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: The rankings
 notes: >
   The whole Division I field in rating order, and the same field plotted
@@ -44,12 +44,17 @@ queries:
           record,
           adjusted_efficiency_margin,
           adjusted_offensive_efficiency,
-          adjusted_defensive_efficiency,
-          adjusted_tempo,
           offense_rank,
+          adjusted_defensive_efficiency,
           defense_rank,
+          adjusted_tempo,
           elo_rating,
-          made_ncaa_tournament,
+          -- A season with no bids yet has not picked its field, which is not a no.
+          CASE
+              WHEN made_ncaa_tournament THEN 'Yes'
+              WHEN max(made_ncaa_tournament::INTEGER) OVER () = 1 THEN 'No'
+              ELSE 'TBD'
+          END AS made_tournament,
           CASE
               WHEN national_rank <= 16 THEN 'Title favourites'
               WHEN national_rank <= 48 THEN 'Final four potential'
@@ -100,7 +105,7 @@ queries:
       WHERE season = (SELECT coalesce(try_cast({{ season }} AS INTEGER), max(season)) FROM marts.mart_team_season)
       ORDER BY national_rank DESC
 
-  top_25:
+  top_16:
     notes: The top of the order, at a length where one row per team is still readable.
     sql: |
       WITH tiered AS (
@@ -126,7 +131,7 @@ queries:
           tier
       FROM tiered
       ORDER BY national_rank
-      LIMIT 25
+      LIMIT 16
 
   tier_counts:
     notes: How many teams each tier holds, and how good the tier is on average.
@@ -154,6 +159,35 @@ queries:
       FROM tiered
       GROUP BY tier
       ORDER BY avg_margin DESC
+
+  # Where the top 100 come from: the three tiers worth naming, by conference.
+  # Leagues with one or two teams in are folded together, so the chart stays
+  # a list of the conferences that carry the field.
+  tier_by_conference:
+    notes: The top 100 teams counted by conference and tier.
+    sql: |
+      WITH ranked AS (
+          SELECT
+              conference_name,
+              CASE
+                  WHEN national_rank <= 16 THEN 'Title favourites'
+                  WHEN national_rank <= 48 THEN 'Final four potential'
+                  ELSE 'Hit or miss'
+              END AS tier,
+              count(*) OVER (PARTITION BY conference_name) AS in_top_100
+          FROM marts.mart_team_season
+          WHERE season = (SELECT coalesce(try_cast({{ season }} AS INTEGER), max(season)) FROM marts.mart_team_season)
+            AND national_rank <= 100
+      )
+      SELECT
+          CASE WHEN in_top_100 >= 3 THEN conference_name ELSE 'Everyone else' END AS conference,
+          tier,
+          count(*) AS teams,
+          sum(count(*)) OVER (
+              PARTITION BY CASE WHEN in_top_100 >= 3 THEN conference_name ELSE 'Everyone else' END
+          ) AS in_the_top_100
+      FROM ranked
+      GROUP BY conference, tier
 
   headline:
     notes: One row describing the field being ranked.
@@ -202,10 +236,10 @@ charts:
   # The top of the field as a leaderboard: the crest says who, the bar how
   # far ahead, and the bar's colour which tier the cut put the team in.
   order_board:
-    query: top_25
+    query: top_16
     type: custom
     template: team_leaderboard
-    title: The top 25, in order
+    title: The title favourites, in order
     subtitle: Points per 100 possessions above an average team, coloured by tier
     x: team_name
     y: adjusted_efficiency_margin
@@ -218,8 +252,8 @@ charts:
       detail: detail
       value_format: "+.1f"
     style:
-      min_height: 1100
-      max_height: 1100
+      min_height: 704
+      max_height: 704
 
   # Each team is its logo, ringed in its tier's colour (templates/team_scatter).
   quadrant:
@@ -273,24 +307,33 @@ charts:
           format: ".1f"
           align: right
 
+  tier_conferences:
+    query: tier_by_conference
+    type: bar
+    title: Where the top 100 come from
+    subtitle: Teams per conference, by tier
+    x: conference
+    y: teams
+    color: tier
+    sort: { by: in_the_top_100, order: desc }
+    height: 510
+    style:
+      stack: zero
+      orientation: horizontal
+      key: { type: legend }
+
   full_table:
     query: field
     type: table
     title: The full field
-    subtitle: Every ranked team, in order
+    subtitle: Press a column heading to sort it, or to filter to one conference or tier
     style:
       pagination:
         # Pinned rather than auto-fitted. A static export pre-renders at
-        # most 20 pages, and auto-fitting a 376-team field gave 18 rows a
-        # page, which is 21 pages: the last teams in the country were
-        # silently dropped from a table titled "the full field". 22 is the
-        # whole field in 18 pages, so every team is in the file.
-        #
-        # The render still warns that the tile shows 20 of those 22 rows
-        # without scrolling. That is worth leaving: it costs a reader two
-        # rows of scroll, where a page size small enough to silence it goes
-        # back over the 20-page cap and drops teams instead.
-        page_rows: 22
+        # most 20 pages, so 18 rows a page would silently drop the last
+        # teams from a table titled "the full field". 19 fits up to 380
+        # teams, and every row of a page shows without scrolling.
+        page_rows: 19
       columns:
         national_rank:
           label: "#"
@@ -309,7 +352,6 @@ charts:
           scale:
             background:
               palette: ["#dfebfb", "#a2c3f0", "#83afea"]
-              domain: data
         adjusted_offensive_efficiency:
           label: Offence
           format: ".1f"
@@ -332,7 +374,7 @@ charts:
           label: Elo
           format: integer
           align: right
-        made_ncaa_tournament:
+        made_tournament:
           label: Made the field
 
 rows:
@@ -344,5 +386,7 @@ rows:
       Every Division I team, ranked and cut into tiers.
   - cols: [kpi_teams, kpi_best]
   - cols: [quadrant]
-  - cols: [order_board, tier_table]
+  - cols:
+      - order_board
+      - rows: [tier_table, tier_conferences]
   - cols: [full_table]
