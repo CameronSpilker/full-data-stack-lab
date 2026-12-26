@@ -224,6 +224,18 @@ jobs:
           DUCKDB_PATH: data/warehouse.duckdb
         run: python scripts/print_test_failures.py
 
+      # A backfill spends a few hundred calls of a monthly allowance, and a
+      # failed run throws away what they fetched. Kept for a week, so a fix can
+      # be tried against the real rows without asking the API again.
+      - name: Keep the warehouse from a failed backfill
+        if: failure() && inputs.backfill
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-backfill-warehouse
+          path: data/warehouse.duckdb
+          retention-days: 7
+          if-no-files-found: ignore
+
       # dbt's docs site is one page that fetches its manifest and catalog from
       # beside itself, so those three files are the whole docs deployment. They
       # ride along with the warehouse so the dashboard build can fetch both

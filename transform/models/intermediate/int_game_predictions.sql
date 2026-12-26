@@ -84,6 +84,10 @@ blended as (
         on games.season = away.season and games.away_team_id = away.team_id
     where home.adjusted_efficiency_margin is not null
         and away.adjusted_efficiency_margin is not null
+        -- Checked apart from the margin, because staging can screen out a
+        -- team's tempo and keep its margin, and the prediction needs both.
+        and home.adjusted_tempo is not null
+        and away.adjusted_tempo is not null
         and home.elo_rating is not null
         and away.elo_rating is not null
 
