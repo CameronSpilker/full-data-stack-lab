@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: Full Data Stack Lab · charts
 notes: >
   The landing board. Three headline numbers, one chart worth arriving for, and
@@ -136,8 +136,6 @@ charts:
     height: 360
     style:
       orientation: vertical
-      legend:
-        visible: false
       axis_y:
         scale:
           continuous:
@@ -150,6 +148,8 @@ charts:
             visible: true
             position: above
             format: ".1%"
+      key:
+        visible: false
 
   # A leaderboard rather than a table: the crest and the bar say "who" and
   # "how far ahead" before a reader gets to the numbers.

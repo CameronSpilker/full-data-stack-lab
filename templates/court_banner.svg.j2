@@ -26,18 +26,26 @@ options:
   ["Season", "season/", "copy"],
   ["Tournament", "tournament/", "latest"],
 ] %}
+{#- Below 480 this is a phone copy (scripts/phone_boards.py): the bar folds
+    to two rows and links stay among the phone copies. `base_path` arrives
+    from the query already pointing there. -#}
+{% set narrow = width < 480 %}
+{% set root = "/charts/m/" if narrow else "/charts/" %}
 {%- macro href(row, board) -%}
-  {%- if board[2] == "live" -%}/charts/{{ board[1] }}{{ row.season_param }}
-  {%- elif board[2] == "latest" -%}/charts/{{ board[1] }}
+  {%- if board[2] == "live" -%}{{ root }}{{ board[1] }}{{ row.season_param }}
+  {%- elif board[2] == "latest" -%}{{ root }}{{ board[1] }}
   {%- else -%}{{ row.base_path }}{{ board[1] }}{%- endif -%}
 {%- endmacro -%}
 {% set navy = "#0c2340" %}
 {% set orange = "#f47b20" %}
 {% set line = "#ffffff" %}
 {% set display = "'Oswald', 'Arial Narrow', 'Roboto Condensed', sans-serif" %}
-{% set pad = 22 %}
+{% set pad = 14 if narrow else 22 %}
 {% set nav_h = 38 %}
-{% set nav_y = height - pad - nav_h %}
+{% set per_row = 4 if narrow else boards | length %}
+{% set gap = 6 %}
+{% set nav_rows = (boards | length + per_row - 1) // per_row %}
+{% set nav_y = height - pad - nav_rows * nav_h - (nav_rows - 1) * gap %}
 {% set picked = rows | selectattr("is_selected") | list %}
 {% set season = picked[0] if picked else (rows[0] if rows else none) %}
 {% set here = boards | selectattr(0, "equalto", options.current) | first %}
@@ -85,13 +93,13 @@ options:
   </g>
 
   <text x="{{ cx + 34 }}" y="{{ cy - 4 }}" font-family="{{ display }}" font-size="13"
-        font-weight="600" letter-spacing="2.2" fill="{{ orange }}">NCAA DIVISION I · MEN'S BASKETBALL</text>
+        font-weight="600" letter-spacing="{{ 1.2 if narrow else 2.2 }}" fill="{{ orange }}">{{ "DIVISION I MEN'S BASKETBALL" if narrow else "NCAA DIVISION I · MEN'S BASKETBALL" }}</text>
   <text x="{{ cx + 34 }}" y="{{ cy + 16 }}" font-family="{{ display }}" font-size="16"
         font-weight="500" letter-spacing="0.6" fill="{{ line }}" fill-opacity="0.92">
     {%- if season -%}
       {{ season.season_label }} season · {{ season.phase_label }}
-      {%- if season.last_game %} · last game {{ season.last_game }}{% endif %}
-      {%- if season.ratings_note %} · {{ season.ratings_note }}{% endif %}
+      {%- if season.last_game and not narrow %} · last game {{ season.last_game }}{% endif %}
+      {%- if season.ratings_note and not narrow %} · {{ season.ratings_note }}{% endif %}
     {%- else -%}
       Full Data Stack Lab
     {%- endif -%}
@@ -104,7 +112,7 @@ options:
     {% set pill_h = 26 %}
     {% set pill_gap = 6 %}
     {% set sx = width - pad - (rows | length) * pill_w - (rows | length - 1) * pill_gap %}
-    {% set sy = pad + 4 %}
+    {% set sy = pad + 54 if narrow else pad + 4 %}
     <text x="{{ sx - 10 }}" y="{{ sy + pill_h / 2 + 4 }}" text-anchor="end"
           font-family="{{ display }}" font-size="12" font-weight="600" letter-spacing="2"
           fill="{{ line }}" fill-opacity="0.6">SEASON</text>
@@ -128,21 +136,24 @@ options:
   {% endif %}
 
   {#- The bar. The button for this board is filled and is not a link. -#}
-  {% set gap = 6 %}
-  {% set slot = (width - 2 * pad - gap * (boards | length - 1)) / (boards | length) %}
+  {% set slot = (width - 2 * pad - gap * (per_row - 1)) / per_row %}
+  {% set nav_top = nav_y %}
+  {% set label_size = 12.5 if narrow else 14 %}
+  {% set spacing = 0.4 if narrow else 1.4 %}
   {% for b in boards %}
-    {% set x = pad + loop.index0 * (slot + gap) %}
+    {% set x = pad + (loop.index0 % per_row) * (slot + gap) %}
+    {% set nav_y = nav_top + (loop.index0 // per_row) * (nav_h + gap) %}
     {% if b[0] == options.current %}
       <rect x="{{ x }}" y="{{ nav_y }}" width="{{ slot }}" height="{{ nav_h }}" rx="8" fill="{{ orange }}"/>
       <text x="{{ x + slot / 2 }}" y="{{ nav_y + nav_h / 2 + 5 }}" text-anchor="middle"
-            font-family="{{ display }}" font-size="14" font-weight="600" letter-spacing="1.4"
+            font-family="{{ display }}" font-size="{{ label_size }}" font-weight="600" letter-spacing="{{ spacing }}"
             fill="{{ navy }}">{{ b[0] | upper }}</text>
     {% else %}
-      <a href="{{ href(season, b) if season else '/charts/' ~ b[1] }}">
+      <a href="{{ href(season, b) if season else root ~ b[1] }}">
         <rect x="{{ x }}" y="{{ nav_y }}" width="{{ slot }}" height="{{ nav_h }}" rx="8"
               fill="{{ line }}" fill-opacity="0.07" stroke="{{ line }}" stroke-opacity="0.16"/>
         <text x="{{ x + slot / 2 }}" y="{{ nav_y + nav_h / 2 + 5 }}" text-anchor="middle"
-              font-family="{{ display }}" font-size="14" font-weight="500" letter-spacing="1.4"
+              font-family="{{ display }}" font-size="{{ label_size }}" font-weight="500" letter-spacing="{{ spacing }}"
               fill="{{ line }}" fill-opacity="0.88">{{ b[0] | upper }}</text>
       </a>
     {% endif %}

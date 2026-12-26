@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Full Data Stack Lab</title>
-<meta name="description" content="College basketball data, from public APIs to dashboards. Two ways to read it: an Evidence dashboard and a set of dbt Charts boards.">
+<meta name="description" content="College basketball data, from public APIs to dashboards. Two ways to read it: a set of dbt Charts boards and an Evidence dashboard.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e7357'/><rect x='7' y='17' width='4' height='8' rx='1' fill='white'/><rect x='14' y='11' width='4' height='14' rx='1' fill='white'/><rect x='21' y='7' width='4' height='18' rx='1' fill='white'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,6 +156,17 @@
   <p class="lede">Every Division I men's basketball game, pulled from public APIs, modelled in dbt and rebuilt every morning. Pick a way to read it.</p>
 
   <div class="tools">
+    <a class="tool" href="/charts/">
+      <span class="preview" aria-hidden="true">
+        <img src="shots/charts.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
+      </span>
+      <span class="body">
+        <h2>dbt Charts boards</h2>
+        <p>Seven one-page boards. Sort the whole field, pick any team or matchup, and see the model's track record and title odds.</p>
+        <span class="open">Open the boards</span>
+      </span>
+    </a>
+
     <a class="tool" href="/evidence/">
       <span class="preview" aria-hidden="true">
         <img src="shots/evidence.webp" alt="" width="760" height="475" loading="lazy" decoding="async">
@@ -164,17 +175,6 @@
         <h2>Evidence dashboard</h2>
         <p>Interactive pages. Pick a team for its scorecard, price any matchup, and follow the model's picks for upcoming games.</p>
         <span class="open">Open the dashboard</span>
-      </span>
-    </a>
-
-    <a class="tool" href="/charts/">
-      <span class="preview" aria-hidden="true">
-        <img src="shots/charts.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
-      </span>
-      <span class="body">
-        <h2>dbt Charts boards</h2>
-        <p>Static boards written in YAML. Rankings, the model's track record, the season and the tournament, each on one page.</p>
-        <span class="open">Open the boards</span>
       </span>
     </a>
   </div>

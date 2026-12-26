@@ -44,6 +44,11 @@ style:
     positive: "#2a78d6"
     negative: "#e34948"
 
+  # Cards side by side get the same gap as cards one above the other.
+  layout:
+    cols:
+      gap: 10
+
   title:
     font:
       # Titles are drawn exactly as authored. The default is Chicago title

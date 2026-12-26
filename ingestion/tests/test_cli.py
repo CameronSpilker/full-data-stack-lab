@@ -143,3 +143,18 @@ def test_box_scores_run_when_a_game_was_played_in_the_window(activity):
 
 def test_box_scores_run_when_the_warehouse_knows_nothing(activity):
     assert cli._games_landed_recently([_season(2027)], date(2026, 9, 8))
+
+
+def test_box_scores_run_when_this_run_just_fetched_the_games(activity):
+    # The first good run after a stretch of failures: the warehouse has nothing
+    # finished inside the window, and the games that say otherwise are fetched
+    # but not loaded yet.
+    activity[2027] = (date(2027, 3, 6), date(2026, 11, 12))
+    since = date(2026, 11, 25)
+    played = {"game_date": "2026-12-01", "is_completed": True}
+    upcoming = {"game_date": "2026-12-04", "is_completed": False}
+    old = {"game_date": "2026-11-12", "is_completed": True}
+    undated = {"game_date": None, "is_completed": True}
+
+    assert cli._games_landed_recently([_season(2027)], since, [old, played])
+    assert not cli._games_landed_recently([_season(2027)], since, [old, upcoming, undated])

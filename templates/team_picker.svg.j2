@@ -36,8 +36,10 @@ options:
 {% if options.variable_2 %}{% set picks = picks + [[options.variable_2, options.label_2]] %}{% endif %}
 {% set gap = 28 %}
 {% set field_h = 36 %}
-{% set fy = (height - field_h) / 2 %}
-{% set slot = (width - gap * (picks | length - 1)) / (picks | length) %}
+{#- On a phone the fields stack, one to a row. -#}
+{% set narrow = width < 480 %}
+{% set row_h = height / (picks | length) if narrow else height %}
+{% set slot = width if narrow else (width - gap * (picks | length - 1)) / (picks | length) %}
 
 <g class="picker">
   {#- Every option, once, for the page script to read. Never drawn. -#}
@@ -45,7 +47,8 @@ options:
     {%- for row in rows %}<text>{{ row[options.team_column] }}</text>{% endfor -%}
   </g>
   {% for pick in picks %}
-    {% set x = loop.index0 * (slot + gap) %}
+    {% set x = 0 if narrow else loop.index0 * (slot + gap) %}
+    {% set fy = (loop.index0 * row_h if narrow else 0) + (row_h - field_h) / 2 %}
     {% set label_w = 96 %}
     {% set fw = [slot - label_w, 420] | min %}
     {% set current = variables[pick[0]] if variables and pick[0] in variables else "" %}

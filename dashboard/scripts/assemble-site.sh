@@ -42,7 +42,8 @@ if [ -d .site/charts ]; then
     # the lab-charts-live project (api/index.py at the repository root), and
     # vercel.json rewrites their paths there. A file at the same path would
     # win over the rewrite, so their static copies are left out.
-    rm -rf build/charts/scorecard build/charts/matchup
+    rm -rf build/charts/scorecard build/charts/matchup \
+        build/charts/m/scorecard build/charts/m/matchup
     echo "  dbt Charts boards -> build/charts (scorecard and matchup served live)"
 else
     echo "  no dbt Charts boards fetched; /charts will 404"

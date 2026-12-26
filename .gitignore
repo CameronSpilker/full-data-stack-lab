@@ -61,3 +61,6 @@ data/warehouse.duckdb.wal
 
 # The live boards project builds an empty static folder (see vercel.json).
 .vercel-static/
+
+# Phone copies of the boards, written by scripts/phone_boards.py.
+charts/m/

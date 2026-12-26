@@ -25,51 +25,62 @@ fi
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
+# A phone gets its own copy of every board, 400 wide with the columns stacked,
+# because a board is one drawing at one width. Written from the same YAML into
+# charts/m/ and rendered to $OUT/m/. See scripts/phone_boards.py.
+python3 scripts/phone_boards.py charts > /dev/null
+
+JOBS="$(mktemp)"
+trap 'rm -f "$JOBS"' EXIT
+
 # meta.yml is the folder's shared style and files starting with an underscore
 # are pieces boards extend, so neither is ever rendered. Everything else in
 # charts/ is a page.
 #
-# render_boards <dir> [dct render options...] [--skip <board>...] draws every
-# board into <dir>, leaving out any named after --skip.
-render_boards() {
-    local dir="$1"
-    shift
-    local opts=() skip=" "
-    while [ $# -gt 0 ]; do
-        if [ "$1" = "--skip" ]; then
-            shift
-            skip=" $* "
-            break
-        fi
-        opts+=("$1")
-        shift
-    done
-
-    for board in charts/*.yml; do
-        name="$(basename "$board" .yml)"
-        case "$name" in
-            meta|_*) continue ;;
-        esac
-        case "$skip" in
-            *" $name "*) continue ;;
-        esac
-        case "$name" in
-            index) target="$dir/index.html" ;;
-            *) target="$dir/$name/index.html" ;;
-        esac
-
-        mkdir -p "$(dirname "$target")"
-        echo "  $board -> $target ${opts[*]}"
-
-        # No --allow-chart-errors on purpose: a chart whose query broke should
-        # fail the run rather than publish a page with a hole in it.
-        dct render "$board" --format html --output "$target" "${opts[@]}"
+# queue_boards <subdir> <season or ""> [board to skip...] lists every board,
+# and its phone copy, to be drawn into $OUT/<subdir>.
+queue_boards() {
+    local sub="$1" season="$2"
+    shift 2
+    local skip=" $* " folder board name target
+    for folder in "" m/; do
+        for board in charts/"$folder"*.yml; do
+            name="$(basename "$board" .yml)"
+            case "$name" in
+                meta|_*) continue ;;
+            esac
+            case "$skip" in
+                *" $name "*) continue ;;
+            esac
+            target="$OUT/$folder$sub"
+            [ "$name" = index ] || target="$target$name/"
+            # "-" for the latest season: xargs joins a line that ends in a
+            # space to the one after it.
+            echo "$board ${target}index.html ${season:--}" >> "$JOBS"
+        done
     done
 }
 
+# Draws one queued board. Output is held and printed in one piece, because
+# several run at once and their warnings would otherwise interleave.
+render_one() {
+    local board="$1" target="$2" season="$3" opts=() log
+    [ "$season" = "-" ] || opts=(--var "season=$season")
+    mkdir -p "$(dirname "$target")"
+    # No --allow-chart-errors on purpose: a chart whose query broke should
+    # fail the run rather than publish a page with a hole in it.
+    if log="$(dct render "$board" --format html --output "$target" "${opts[@]}" 2>&1)"; then
+        printf '  %s -> %s\n%s\n' "$board" "$target" "$log"
+    else
+        printf 'FAILED: %s %s\n%s\n' "$board" "${opts[*]}" "$log" >&2
+        return 1
+    fi
+}
+export -f render_one
+
 # The latest season, with the season variable left unset, so every query
 # falls back to the newest season in its own mart. This is /charts/.
-render_boards "$OUT"
+queue_boards "" ""
 
 # Every other season the banner offers (charts/_header.yml, `season_options`:
 # the latest two) gets its own copy of every board under /charts/<label>/,
@@ -98,11 +109,16 @@ PY
 while read -r season label; do
     [ -n "$season" ] || continue
     echo "Archive: the $label season, under $OUT/$label/"
-    render_boards "$OUT/$label" --var "season=$season" --skip scorecard matchup tournament
+    queue_boards "$label/" "$season" scorecard matchup tournament
 done <<< "$ARCHIVE"
 
-# Two additions to every page's <head>, both things a board's YAML cannot
-# say. They live in scripts/charts-head.html, read in here:
+# One board per core at a time. Rendering was the longest step of the nightly
+# run when it drew them one after another. xargs exits non-zero if any board
+# failed, which stops the script here.
+xargs -P "$(nproc)" -L 1 bash -c 'render_one "$@"' _ < "$JOBS"
+
+# Additions to every page's <head>, all things a board's YAML cannot say.
+# They live in scripts/charts-head.html:
 #
 # The display face. Headings, numbers and the banner are set in Oswald, the
 # condensed capitals a scoreboard uses. Every stack that names it falls back
@@ -118,16 +134,12 @@ done <<< "$ARCHIVE"
 # the name plate, the scoreboard) swaps its code for the logo. And any other
 # text that is exactly a team's name, looked up in the logos' manifest.json,
 # gets the logo in front of it: table cells, bar labels, a KPI.
-HEAD_EXTRA="$(cat scripts/charts-head.html)"
-find "$OUT" -name index.html -print0 | while IFS= read -r -d '' page; do
-    python3 - "$page" "$HEAD_EXTRA" <<'PY'
-import sys
-path, extra = sys.argv[1], sys.argv[2]
-html = open(path, encoding="utf-8").read()
-if 'id="team-logos"' not in html:
-    html = html.replace("</head>", extra + "</head>", 1)
-    open(path, "w", encoding="utf-8").write(html)
-PY
-done
+#
+# A redirect. A narrow screen on /charts/rankings/ goes to
+# /charts/m/rankings/ and a wide one goes back.
+#
+# The same script then moves the fonts and the board script, identical on
+# every page, out to files the browser fetches once.
+python3 scripts/finish_charts.py "$OUT"
 
 echo "Rendered $(find "$OUT" -name '*.html' | wc -l | tr -d ' ') pages into $OUT."

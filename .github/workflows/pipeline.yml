@@ -12,19 +12,22 @@ name: Daily pipeline
 
 on:
   schedule:
-    # 09:17 UTC: 02:17 Mountain in the winter, 03:17 once daylight saving
-    # starts. The last final of the night (a late tip in Hawaii) is in by about
-    # 07:00 UTC, so this is the first time every game from the day before has
-    # a score. Not on the hour, because that is when GitHub is busiest and
-    # starts scheduled runs latest: at 13:00 UTC this run was starting around
-    # 20:00, after a whole day without the night's results.
+    # The run wanted is the first one after 09:00 UTC (02:00 Mountain in the
+    # winter). The last final of the night, a late tip in Hawaii, is in by
+    # about 07:00 UTC, so by then every game from the day before has a score.
+    #
+    # GitHub does not start scheduled runs on time: through December 2026 the
+    # 09:17 one started six to seven hours late, so the site showed last
+    # night's scores mid-morning. So this asks four times, starting early,
+    # and lets the delay carry one of the first two past 09:00. The gate
+    # below turns away any that arrive before 09:00, when games may still be
+    # going, and any that arrive once the day's warehouse is out. Exactly one
+    # run a day does the work and calls the basketball API; the others cost a
+    # few seconds each. Not on the hour, because that is when GitHub is
+    # busiest.
+    - cron: "17 3 * * *"
+    - cron: "17 6 * * *"
     - cron: "17 9 * * *"
-
-    # A second try six hours later. GitHub can delay a scheduled run by hours
-    # or skip it outright, and nothing else would bring last night's scores in
-    # until the next day. The gate below makes this a no-op whenever a
-    # warehouse has already been published since the night's games finished,
-    # so it costs one API call on a normal day.
     - cron: "17 15 * * *"
 
     # And the 1st of the month, an hour earlier, with the team dimension
@@ -51,6 +54,9 @@ on:
       - "templates/**"
       - "dbt_charts.yml"
       - "scripts/render-charts.sh"
+      - "scripts/phone_boards.py"
+      - "scripts/finish_charts.py"
+      - "scripts/charts-head.html"
       - ".github/workflows/pipeline.yml"
 
   workflow_dispatch:
@@ -84,13 +90,12 @@ env:
   WAREHOUSE_RELEASE: warehouse-latest
 
 jobs:
-  # Decides whether a nightly run has anything to do. Only the two nightly
+  # Decides whether a nightly run has anything to do. Only the daily
   # schedules are gated: a push, a manual run, and the monthly run always go
-  # ahead. A nightly run is skipped when the warehouse has already been
-  # published since 09:00 UTC today, because every run ingests the last week,
-  # so any publish after the night's last final already holds its scores.
-  # That is what lets the backup schedule stand down when the first one
-  # worked, and the first stand down when GitHub starts it after the backup.
+  # ahead. A daily run is skipped before 09:00 UTC, when the night's games may
+  # not be over, and when the warehouse has already been published since
+  # 09:00 UTC today, because every run ingests the last week, so any publish
+  # after the night's last final already holds its scores.
   gate:
     runs-on: ubuntu-latest
     outputs:
@@ -101,8 +106,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "$SCHEDULE" != "17 9 * * *" ] && [ "$SCHEDULE" != "17 15 * * *" ]; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
+          # Every daily schedule ends in "* * *". The monthly one does not,
+          # and a push or a manual run has none.
+          case "$SCHEDULE" in
+            *" * * *") ;;
+            *) echo "go=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+
+          if [ "$(date -u +%H)" -lt 9 ]; then
+            echo "It is $(date -u +%H:%M) UTC, before 09:00. A later run takes tonight's games."
+            echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 

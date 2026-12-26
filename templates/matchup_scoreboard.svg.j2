@@ -85,24 +85,35 @@ options:
   {% set bar_h = 16 %}
   {% set bar_y = height - bar_h - 4 %}
   {% set top = bar_y - 22 %}
-  {% set r = [top * 0.3, 40] | min %}
-  {% set cy = top * 0.42 %}
+  {#- On a phone each name goes under its own crest and the projected margin
+      takes the line between the percentages, because two names and two
+      crests do not fit side by side. -#}
+  {% set narrow = width < 480 %}
+  {% set r = 26 if narrow else [top * 0.3, 40] | min %}
+  {% set cy = 34 if narrow else top * 0.42 %}
+  {% set name_y = cy + r + 26 if narrow else cy - 4 %}
+  {% set detail_y = name_y + 17 if narrow else cy + 18 %}
+  {% set name_x = 8 if narrow else 2 * r + 30 %}
+  {% set longest = [text_width(row[options.left_name], 17, 600), text_width(row[options.right_name], 17, 600)] | max * 0.82 %}
+  {% set name_size = [17 * (width / 2 - 16) / longest, 17] | min if narrow else 26 %}
+  {% set detail_size = 11 if narrow else 13 %}
+  {% set pct_size = 36 if narrow else 44 %}
 
   {#- Left side. -#}
   {{ crest(row[options.left_id], row[options.left_abbreviation], row[options.left_color], r + 8, cy, r) }}
-  <text class="named" x="{{ 2 * r + 30 }}" y="{{ cy - 4 }}" font-family="{{ display }}" font-size="26" font-weight="600" fill="{{ ink }}">{{ row[options.left_name] }}</text>
-  <text class="named" x="{{ 2 * r + 30 }}" y="{{ cy + 18 }}" font-size="13" fill="{{ muted }}">{{ row[options.left_detail] }}</text>
-  <text class="named" x="{{ 8 }}" y="{{ top }}" font-family="{{ display }}" font-size="44" font-weight="700" fill="{{ left_text }}">{{ p | format(".0%") }}</text>
+  <text class="named" x="{{ name_x }}" y="{{ name_y }}" font-family="{{ display }}" font-size="{{ name_size }}" font-weight="600" fill="{{ ink }}">{{ row[options.left_name] }}</text>
+  <text class="named" x="{{ name_x }}" y="{{ detail_y }}" font-size="{{ detail_size }}" fill="{{ muted }}">{{ row[options.left_detail] }}</text>
+  <text class="named" x="{{ 8 }}" y="{{ top }}" font-family="{{ display }}" font-size="{{ pct_size }}" font-weight="700" fill="{{ left_text }}">{{ p | format(".0%") }}</text>
 
   {#- Right side, mirrored. -#}
   {{ crest(row[options.right_id], row[options.right_abbreviation], row[options.right_color], width - r - 8, cy, r) }}
-  <text class="named" x="{{ width - 2 * r - 30 }}" y="{{ cy - 4 }}" text-anchor="end" font-family="{{ display }}" font-size="26" font-weight="600" fill="{{ ink }}">{{ row[options.right_name] }}</text>
-  <text class="named" x="{{ width - 2 * r - 30 }}" y="{{ cy + 18 }}" text-anchor="end" font-size="13" fill="{{ muted }}">{{ row[options.right_detail] }}</text>
-  <text class="named" x="{{ width - 8 }}" y="{{ top }}" text-anchor="end" font-family="{{ display }}" font-size="44" font-weight="700" fill="{{ right_text }}">{{ (1 - p) | format(".0%") }}</text>
+  <text class="named" x="{{ width - name_x }}" y="{{ name_y }}" text-anchor="end" font-family="{{ display }}" font-size="{{ name_size }}" font-weight="600" fill="{{ ink }}">{{ row[options.right_name] }}</text>
+  <text class="named" x="{{ width - name_x }}" y="{{ detail_y }}" text-anchor="end" font-size="{{ detail_size }}" fill="{{ muted }}">{{ row[options.right_detail] }}</text>
+  <text class="named" x="{{ width - 8 }}" y="{{ top }}" text-anchor="end" font-family="{{ display }}" font-size="{{ pct_size }}" font-weight="700" fill="{{ right_text }}">{{ (1 - p) | format(".0%") }}</text>
 
   {#- The middle. -#}
-  <text class="named" x="{{ width / 2 }}" y="{{ top - 40 }}" text-anchor="middle" font-family="{{ display }}" font-size="12" font-weight="500" letter-spacing="2" fill="{{ muted }}">{{ options.kicker | upper }}</text>
-  <text class="named" x="{{ width / 2 }}" y="{{ top - 8 }}" text-anchor="middle" font-family="{{ display }}" font-size="22" font-weight="600" fill="{{ ink }}">{{ row[options.headline] }}</text>
+  <text class="named" x="{{ width / 2 }}" y="{{ 26 if narrow else top - 40 }}" text-anchor="middle" font-family="{{ display }}" font-size="{{ 9 if narrow else 12 }}" font-weight="500" letter-spacing="{{ 0.6 if narrow else 2 }}" fill="{{ muted }}">{{ options.kicker | upper }}</text>
+  <text class="named" x="{{ width / 2 }}" y="{{ 48 if narrow else top - 8 }}" text-anchor="middle" font-family="{{ display }}" font-size="{{ 14 if narrow else 22 }}" font-weight="600" fill="{{ ink }}">{{ row[options.headline] }}</text>
 
   {#- The split. -#}
   {% set split = 8 + (width - 16) * p %}

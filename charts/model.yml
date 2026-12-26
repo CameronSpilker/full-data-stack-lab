@@ -1,4 +1,4 @@
-_schema_version: "0.10.0"  # written automatically by dct migrate
+_schema_version: "1.0.0"  # written automatically by dct migrate
 title: Did the model beat the market?
 notes: >
   Scores every predictor against the same season and asks the question that
@@ -161,7 +161,6 @@ charts:
           scale:
             background:
               palette: ["#83afea", "#a2c3f0", "#dfebfb"]
-              domain: data
         log_loss:
           format: ".3f"
           align: right
@@ -215,8 +214,6 @@ charts:
     y: accuracy
     y_label: Regular-season accuracy
     style:
-      legend:
-        visible: false
       # The latest season printed on the line, so the number the lab exists
       # to move is read, not estimated off the axis.
       marks:
